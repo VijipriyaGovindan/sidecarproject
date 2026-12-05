@@ -16,7 +16,7 @@
     },
     "location": {
       "type": "string",
-      "defaultValue": "eastus"
+      "defaultValue": "westus2"
     },
     "planSku": {
       "type": "string",
@@ -62,79 +62,78 @@
       "properties": {
         "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', variables('planName'))]",
         "siteConfig": {
-          "linuxFxVersion": "SITECONTAINERS",
-          "appSettings": [
-            {
-              "name": "WEBSITES_PORT",
-              "value": "8080"
-            },
-            {
-              "name": "MAIN_DIR_SETTING",
-              "value": "/var/log/app"
-            },
-            {
-              "name": "SIDECAR_DIR_SETTING",
-              "value": "/watched-logs"
-            }
-          ]
+          "linuxFxVersion": "SITECONTAINERS"
         }
-      },
-      "resources": [
-        {
-          "type": "sitecontainers",
-          "apiVersion": "2023-12-01",
-          "name": "main",
-          "dependsOn": [
-            "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
-          ],
-          "properties": {
-            "image": "[concat(variables('acrLoginServer'), '/main-app:v1')]",
-            "isMain": true,
-            "targetPort": "8080",
-            "authType": "SystemIdentity",
-            "environmentVariables": [
-              {
-                "name": "APP_LOG_DIR",
-                "appSettingName": "MAIN_DIR_SETTING"
-              }
-            ],
-            "volumeMounts": [
-              {
-                "volumeSubPath": "shared-data",
-                "containerMountPath": "/var/log/app",
-                "readOnly": false
-              }
-            ]
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/config",
+      "apiVersion": "2023-12-01",
+      "name": "[concat(parameters('appName'), '/appsettings')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+      ],
+      "properties": {
+        "WEBSITES_PORT": "8080",
+        "MAIN_DIR_SETTING": "/var/log/app",
+        "SIDECAR_DIR_SETTING": "/watched-logs"
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/sitecontainers",
+      "apiVersion": "2023-12-01",
+      "name": "[concat(parameters('appName'), '/main')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('appName'))]",
+        "[resourceId('Microsoft.Web/sites/config', parameters('appName'), 'appsettings')]"
+      ],
+      "properties": {
+        "image": "[concat(variables('acrLoginServer'), '/main-app:v1')]",
+        "isMain": true,
+        "targetPort": "8080",
+        "authType": "SystemIdentity",
+        "environmentVariables": [
+          {
+            "name": "APP_LOG_DIR",
+            "appSettingName": "MAIN_DIR_SETTING"
           }
-        },
-        {
-          "type": "sitecontainers",
-          "apiVersion": "2023-12-01",
-          "name": "ai-helper",
-          "dependsOn": [
-            "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
-          ],
-          "properties": {
-            "image": "[concat(variables('acrLoginServer'), '/sidecar-app:v1')]",
-            "isMain": false,
-            "targetPort": "8081",
-            "authType": "SystemIdentity",
-            "environmentVariables": [
-              {
-                "name": "SIDECAR_WATCH_DIR",
-                "appSettingName": "SIDECAR_DIR_SETTING"
-              }
-            ],
-            "volumeMounts": [
-              {
-                "volumeSubPath": "shared-data",
-                "containerMountPath": "/watched-logs",
-                "readOnly": true
-              }
-            ]
+        ],
+        "volumeMounts": [
+          {
+            "volumeSubPath": "shared-data",
+            "containerMountPath": "/var/log/app",
+            "readOnly": false
           }
-        }
-      ]
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/sitecontainers",
+      "apiVersion": "2023-12-01",
+      "name": "[concat(parameters('appName'), '/ai-helper')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('appName'))]",
+        "[resourceId('Microsoft.Web/sites/config', parameters('appName'), 'appsettings')]"
+      ],
+      "properties": {
+        "image": "[concat(variables('acrLoginServer'), '/sidecar-app:v1')]",
+        "isMain": false,
+        "targetPort": "8081",
+        "authType": "SystemIdentity",
+        "environmentVariables": [
+          {
+            "name": "SIDECAR_WATCH_DIR",
+            "appSettingName": "SIDECAR_DIR_SETTING"
+          }
+        ],
+        "volumeMounts": [
+          {
+            "volumeSubPath": "shared-data",
+            "containerMountPath": "/watched-logs",
+            "readOnly": true
+          }
+        ]
+      }
     },
     {
       "type": "Microsoft.Authorization/roleAssignments",
