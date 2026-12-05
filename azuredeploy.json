@@ -20,7 +20,7 @@
     },
     "planSku": {
       "type": "string",
-      "defaultValue": "B1",
+      "defaultValue": "B3",
       "allowedValues": [
         "B1",
         "B2",
