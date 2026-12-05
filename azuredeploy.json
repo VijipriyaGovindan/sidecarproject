@@ -16,7 +16,7 @@
     },
     "location": {
       "type": "string",
-      "defaultValue": "canadacentral"
+      "defaultValue": "eastus"
     },
     "planSku": {
       "type": "string",
