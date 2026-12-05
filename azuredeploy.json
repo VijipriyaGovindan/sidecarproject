@@ -28,7 +28,7 @@
         "location": "[parameters('location')]",
         "kind": "linux",
         "sku": {
-            "name": "B1"
+            "name": "P0V4"
         },
         "properties": {
             "reserved": true
